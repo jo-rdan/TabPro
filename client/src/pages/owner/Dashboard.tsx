@@ -16,6 +16,7 @@ import Toast from '../../components/Toast';
 import api from '../../lib/api';
 import { usePushNotifications, useKeepPushSubscribed } from '../../hooks/usePushNotifications';
 import NotificationNotice from '../../components/NotificationNotice';
+import { pollWhileVisible } from "../../lib/visiblePoll";
 
 interface Stats {
   revenueTonight: number;
@@ -225,11 +226,8 @@ export default function Dashboard() {
 
   useEffect(() => { fetchStats(); }, [fetchStats]);
 
-  // Refresh stats every 60 seconds
-  useEffect(() => {
-    const interval = setInterval(fetchStats, 60000);
-    return () => clearInterval(interval);
-  }, [fetchStats]);
+  // Refresh stats every 60 seconds while the dashboard is on screen
+  useEffect(() => pollWhileVisible(fetchStats, 60000), [fetchStats]);
 
   const fetchLiveOrders = useCallback(async () => {
     if (!venue) return;

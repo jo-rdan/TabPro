@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { WsEvent } from "@tabpro/shared";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { apiFetch } from "../lib/apiFetch";
+import { pollWhileVisible } from "../lib/visiblePoll";
 
 // MoMo to confirm: guests pay the venue's own MoMo Pay code, which Skuzi can't
 // see, so the person holding that phone confirms it. Used on the owner's
@@ -78,10 +79,10 @@ export default function MomoToConfirm({
 
   useEffect(() => {
     load();
-    const poll = setInterval(load, 15000);
+    const stopPoll = pollWhileVisible(load, 15000);
     const tick = setInterval(() => setNow(Date.now()), 15000);
     return () => {
-      clearInterval(poll);
+      stopPoll();
       clearInterval(tick);
     };
   }, [load]);

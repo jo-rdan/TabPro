@@ -6,6 +6,7 @@ import type { WsEvent } from "@tabpro/shared";
 import { useWebSocket } from "../../hooks/useWebSocket";
 import { apiFetch } from "../../lib/apiFetch";
 import LanguageSwitch from "../../components/LanguageSwitch";
+import { pollWhileVisible } from "../../lib/visiblePoll";
 
 // The kitchen screen (Bar+): food tickets only, oldest first. The chef taps
 // Start (the guest sees "Preparing"), then Ready (the waiter is told to pick it
@@ -91,10 +92,10 @@ export default function Kitchen() {
 
   useEffect(() => {
     load();
-    const poll = setInterval(load, 30000);
+    const stopPoll = pollWhileVisible(load, 30000);
     const tick = setInterval(() => setNow(Date.now()), 15000);
     return () => {
-      clearInterval(poll);
+      stopPoll();
       clearInterval(tick);
     };
   }, [load]);

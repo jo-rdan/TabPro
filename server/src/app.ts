@@ -57,7 +57,9 @@ app.use(passport.initialize());
 // A real request means Skuzi is in use, so the background timers may query
 // again (lib/activity.ts). Mounted before the routes and only on /api, so the
 // keep-alive ping and Render's own /health check never wake the database.
-app.use('/api', (_req, _res, next) => { markActive(); next(); });
+// The watchdog's sticker check sends x-skuzi-probe: it must not count as use,
+// or every probe would wake all the timers for 10 minutes.
+app.use('/api', (req, _res, next) => { if (!req.get('x-skuzi-probe')) markActive(); next(); });
 
 app.use('/api', routes);
 
@@ -113,9 +115,10 @@ server.listen(PORT, () => {
     ? `✅ Mobile Money: pawaPay ${PAWAPAY_ENV}`
     : '⚠️  Mobile Money: OFF — PAWAPAY_API_TOKEN not set, customers will be asked to pay their waiter');
   startHeartbeatChecker();
-  // Founding venues (first 15): load now, then every 10 minutes.
+  // Founding venues (first 15): load now; creating a venue refreshes it. No
+  // timer: a query every 10 minutes kept Neon awake about half of every hour,
+  // all month (80% of the free compute by 28 Nov 2026, see lib/activity.ts).
   refreshFounding().catch((e) => console.error('[founding]', e.message));
-  setInterval(() => refreshFounding().catch(() => {}), 10 * 60e3);
   startUnpaidBillsChecker();
   startMomoReminders();
   startPaymentReconciler();

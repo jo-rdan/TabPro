@@ -27,7 +27,7 @@ jobs:
         run: |
           fail=""
           # The free server can take ~1 min to wake up, so retry before calling it down.
-          try() { for i in 1 2 3; do out=$(curl -s -m 60 "$1") && echo "$out" | grep -q "$2" && return 0; sleep 20; done; return 1; }
+          try() { for i in 1 2 3; do out=$(curl -s -m 60 "${@:3}" "$1") && echo "$out" | grep -q "$2" && return 0; sleep 20; done; return 1; }
           # Cheap checks, every run: these never touch the database.
           try "$API/health" '"status":"ok"'                      || fail="$fail\n- Server health check failed ($API/health)"
           try "$SITE/" '<div id="root">'                          || fail="$fail\n- Website did not load ($SITE)"
@@ -40,7 +40,7 @@ jobs:
           # because /health answers "ok" without a database.
           if [ "$(( $(date -u +%H) % 2 ))" = "0" ] && [ "$(date -u +%M)" -lt 30 ]; then
             try "$API/health/db" '"db":"ok"'                      || fail="$fail\n- DATABASE unreachable ($API/health/db) — check the Neon compute allowance"
-            try "$API/api/tabs/preview/5e5aec0c2f" '"venue"'      || fail="$fail\n- Scanning the demo table sticker failed (guests would see 'Hmm, that didn't work')"
+            try "$API/api/tabs/preview/5e5aec0c2f" '"venue"' -H "x-skuzi-probe: 1"      || fail="$fail\n- Scanning the demo table sticker failed (guests would see 'Hmm, that didn't work')"
           fi
           printf "%b" "$fail" > problems.txt
           cat problems.txt
